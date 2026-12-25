@@ -84,7 +84,7 @@ export default function LoginPage() {
                 <input
                   type="text"
                   required
-                  placeholder="admin o ejemplo@clubdeleones.cl"
+                  placeholder="admin o correo@fnr.cl"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   className="w-full pl-11 pr-4 py-3 bg-slate-950/80 border border-slate-800 focus:border-indigo-500/80 focus:ring-2 focus:ring-indigo-500/10 rounded-2xl text-white placeholder-slate-600 outline-none transition-all duration-200"

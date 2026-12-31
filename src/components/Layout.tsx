@@ -15,6 +15,7 @@ import {
   AlertCircle,
   Loader2,
   FolderCog,
+  RotateCcw,
 } from 'lucide-react';
 import { getSupabaseBrowser } from '@/lib/supabase-browser';
 import {
@@ -22,6 +23,7 @@ import {
   getBackupMetadata,
   runLocalBackup,
 } from '@/lib/local-backup';
+import RestoreBackupModal from '@/components/RestoreBackupModal';
 
 interface LayoutProps {
   children: React.ReactNode;
@@ -55,6 +57,7 @@ export default function Layout({ children, title }: LayoutProps) {
   });
   const [backingUp, setBackingUp] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
+  const [isRestoreModalOpen, setIsRestoreModalOpen] = useState(false);
   const [backupStatus, setBackupStatus] = useState<{
     type: 'success' | 'error';
     message: string;
@@ -189,24 +192,37 @@ export default function Layout({ children, title }: LayoutProps) {
         {/* Local Backup & Logout Controls */}
         <div className="px-4 py-3 border-t border-slate-800 space-y-2 bg-slate-900/80">
           <div className="rounded-lg bg-slate-800/70 border border-slate-700/70 p-2.5 space-y-2">
-            <button
-              type="button"
-              onClick={() => handleManualBackup(false)}
-              disabled={backingUp || loggingOut}
-              className="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-md bg-emerald-600 hover:bg-emerald-500 disabled:opacity-60 text-white text-xs font-semibold transition-colors cursor-pointer"
-              title={
-                backupMeta.fileName
-                  ? `Sobrescribir archivo local: ${backupMeta.fileName}`
-                  : 'Guardar o vincular archivo de respaldo local'
-              }
-            >
-              {backingUp ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
-              ) : (
-                <HardDriveDownload className="h-4 w-4" />
-              )}
-              {backingUp ? 'Respaldando...' : 'Respaldo Local'}
-            </button>
+            <div className="grid grid-cols-2 gap-1.5">
+              <button
+                type="button"
+                onClick={() => handleManualBackup(false)}
+                disabled={backingUp || loggingOut}
+                className="flex items-center justify-center gap-1.5 px-2.5 py-2 rounded-md bg-emerald-600 hover:bg-emerald-500 disabled:opacity-60 text-white text-xs font-semibold transition-colors cursor-pointer"
+                title={
+                  backupMeta.fileName
+                    ? `Sobrescribir archivo local: ${backupMeta.fileName}`
+                    : 'Guardar o vincular archivo de respaldo local'
+                }
+              >
+                {backingUp ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin shrink-0" />
+                ) : (
+                  <HardDriveDownload className="h-3.5 w-3.5 shrink-0" />
+                )}
+                <span>{backingUp ? 'Guardando' : 'Respaldar'}</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setIsRestoreModalOpen(true)}
+                disabled={backingUp || loggingOut}
+                className="flex items-center justify-center gap-1.5 px-2.5 py-2 rounded-md bg-slate-700 hover:bg-amber-600 disabled:opacity-60 text-slate-100 hover:text-white text-xs font-semibold transition-colors cursor-pointer"
+                title="Restaurar datos desde un archivo de respaldo JSON"
+              >
+                <RotateCcw className="h-3.5 w-3.5 shrink-0" />
+                <span>Restaurar</span>
+              </button>
+            </div>
 
             <div className="text-[10px] text-slate-400 leading-snug space-y-0.5">
               <div className="flex items-center justify-between gap-1">
@@ -333,6 +349,12 @@ export default function Layout({ children, title }: LayoutProps) {
           {children}
         </main>
       </div>
+
+      {/* Restore Backup Modal */}
+      <RestoreBackupModal
+        isOpen={isRestoreModalOpen}
+        onClose={() => setIsRestoreModalOpen(false)}
+      />
     </div>
   );
 }

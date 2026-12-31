@@ -1,13 +1,19 @@
 import { NextResponse } from 'next/server';
 import { getSupabaseServer } from '@/lib/supabase-server';
 
+export const dynamic = 'force-dynamic';
+
+const NO_STORE_HEADERS = {
+  'Cache-Control': 'no-store, no-cache, must-revalidate, max-age=0',
+};
+
 export async function GET(request: Request) {
   try {
     const { searchParams } = new URL(request.url);
     const clientId = searchParams.get('clientId');
 
     if (!clientId) {
-      return NextResponse.json({ error: 'ID de cliente es requerido.' }, { status: 400 });
+      return NextResponse.json({ error: 'ID de cliente es requerido.' }, { status: 400, headers: NO_STORE_HEADERS });
     }
 
     const supabase = await getSupabaseServer();
@@ -20,19 +26,37 @@ export async function GET(request: Request) {
       .single();
 
     if (clientError || !client) {
-      return NextResponse.json({ error: 'Cliente no encontrado' }, { status: 404 });
+      return NextResponse.json({ error: 'Cliente no encontrado' }, { status: 404, headers: NO_STORE_HEADERS });
     }
 
-    // 2. Fetch all movements chronologically
-    const { data: movements, error: movementsError } = await supabase
-      .from('movimientos')
-      .select('*')
-      .eq('id_cliente', clientId)
-      .order('fecha', { ascending: true })
-      .order('id', { ascending: true });
+    // 2. Fetch all movements chronologically (paginated beyond Supabase's 1000-row limit)
+    const pageSize = 1000;
+    const movements: any[] = [];
+    let offset = 0;
 
-    if (movementsError) {
-      throw movementsError;
+    while (true) {
+      const { data: batch, error: movementsError } = await supabase
+        .from('movimientos')
+        .select('*')
+        .eq('id_cliente', clientId)
+        .order('fecha', { ascending: true })
+        .order('id', { ascending: true })
+        .range(offset, offset + pageSize - 1);
+
+      if (movementsError) {
+        throw movementsError;
+      }
+
+      if (!batch || batch.length === 0) {
+        break;
+      }
+
+      movements.push(...batch);
+
+      if (batch.length < pageSize) {
+        break;
+      }
+      offset += pageSize;
     }
 
     // 3. Compute running balance (saldo acumulado) step-by-step
@@ -40,7 +64,7 @@ export async function GET(request: Request) {
     let totalDebe = 0;
     let totalHaber = 0;
 
-    const movementsWithBalance = (movements || []).map(m => {
+    const movementsWithBalance = movements.map(m => {
       totalDebe += m.credito;
       totalHaber += m.abono;
       runningBalance = runningBalance + m.credito - m.abono;
@@ -59,9 +83,9 @@ export async function GET(request: Request) {
         totalHaber,
         finalSaldo: runningBalance
       }
-    });
+    }, { headers: NO_STORE_HEADERS });
   } catch (error: any) {
     console.error('Error generating account statement:', error);
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    return NextResponse.json({ error: error.message }, { status: 500, headers: NO_STORE_HEADERS });
   }
 }

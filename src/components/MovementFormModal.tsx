@@ -160,10 +160,14 @@ export default function MovementFormModal({
         body: JSON.stringify(submissionData),
       });
 
-      const data = await response.json();
+      const contentType = response.headers.get('content-type') || '';
+      const data = contentType.includes('application/json') ? await response.json() : null;
 
       if (!response.ok) {
-        throw new Error(data.error || 'Ocurrió un error al registrar el movimiento.');
+        if (response.status === 401) {
+          throw new Error(data?.error || 'Tu sesión expiró. Recarga la página e inicia sesión nuevamente antes de guardar.');
+        }
+        throw new Error(data?.error || 'Ocurrió un error al registrar el movimiento.');
       }
 
       onSuccess();

@@ -1,6 +1,12 @@
 import { NextResponse } from 'next/server';
 import { getSupabaseServer } from '@/lib/supabase-server';
 
+export const dynamic = 'force-dynamic';
+
+const NO_STORE_HEADERS = {
+  'Cache-Control': 'no-store, no-cache, must-revalidate, max-age=0',
+};
+
 export async function GET(
   request: Request,
   { params }: { params: Promise<{ id: string }> }
@@ -15,13 +21,13 @@ export async function GET(
       .single();
 
     if (error || !client) {
-      return NextResponse.json({ error: 'Cliente no encontrado' }, { status: 404 });
+      return NextResponse.json({ error: 'Cliente no encontrado' }, { status: 404, headers: NO_STORE_HEADERS });
     }
 
-    return NextResponse.json(client);
+    return NextResponse.json(client, { headers: NO_STORE_HEADERS });
   } catch (error: any) {
     console.error('Error fetching client:', error);
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    return NextResponse.json({ error: error.message }, { status: 500, headers: NO_STORE_HEADERS });
   }
 }
 

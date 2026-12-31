@@ -43,6 +43,12 @@ export async function middleware(request: NextRequest) {
 
   // Protect all admin pages and APIs if user is not authenticated
   if (!user && !isLoginPage && !isSiiApi && !isAuthApi && !isStaticFile) {
+    if (path.startsWith('/api/')) {
+      return NextResponse.json(
+        { error: 'Sesión expirada. Por favor recarga la página e inicia sesión nuevamente.' },
+        { status: 401, headers: { 'Cache-Control': 'no-store' } }
+      );
+    }
     const url = request.nextUrl.clone();
     url.pathname = '/login';
     return NextResponse.redirect(url);
